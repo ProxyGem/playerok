@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toilet Tower Defense — гайд по настройке</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    /* ============ СБРОС ============ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #050505;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.62);
+      --text-tertiary: rgba(255, 255, 255, 0.38);
+      --radius-xl: 40px;
+      --mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding: 56px 24px 64px;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============ ФОНОВЫЕ ОРБЫ ============ */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.5;
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 560px; height: 560px;
+      background: radial-gradient(circle, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 70%);
+      top: -15%; left: -10%;
+      animation: orbFloat1 22s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 640px; height: 640px;
+      background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+      bottom: -25%; right: -15%;
+      animation: orbFloat2 26s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 70%);
+      top: 45%; left: 55%;
+      animation: orbFloat3 18s ease-in-out infinite;
+    }
+    @keyframes orbFloat1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(80px, 60px) scale(1.15); }
+      66% { transform: translate(-40px, 100px) scale(0.9); }
+    }
+    @keyframes orbFloat2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-100px, -80px) scale(1.2); }
+    }
+    @keyframes orbFloat3 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      40% { transform: translate(60px, -50px) scale(0.85); }
+      70% { transform: translate(-70px, 30px) scale(1.1); }
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 20%, transparent 85%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 20%, transparent 85%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ============ КОНТЕЙНЕР ============ */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 820px;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============ ШАПКА ============ */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: fadeSlideUp 0.9s 0.05s cubic-bezier(0.19, 1, 0.22, 1) both;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 20px 9px 14px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      margin-bottom: 26px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .status-dot {
+      position: relative;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 12px rgba(255,255,255,0.9);
+    }
+    .status-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.6);
+      animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes ping {
+      0% { transform: scale(1); opacity: 1; }
+      75%, 100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    .header-title {
+      font-size: clamp(32px, 5.5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 14px;
+      background: linear-gradient(180deg, #ffffff 20%, rgba(255,255,255,0.55) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .header-sub {
+      font-size: 15px;
+      color: var(--text-tertiary);
+      font-weight: 400;
+      line-height: 1.55;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ============ ПРОФИЛЬ ПРОДАВЦА ============ */
+    .seller-profile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto 34px;
+      padding: 12px 22px 12px 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+      box-shadow: 0 18px 45px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.08) inset;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      animation: fadeSlideUp .8s .12s both;
+    }
+    .seller-avatar-link { display: block; flex: 0 0 auto; line-height: 0; }
+    .seller-avatar {
+      display: block;
+      width: 64px; height: 64px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.2);
+      box-shadow: 0 4px 18px rgba(0,0,0,.4);
+    }
+    .seller-info { min-width: 0; }
+    .seller-label {
+      margin-bottom: 4px;
+      color: var(--text-tertiary);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .seller-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: opacity .2s ease;
+    }
+    .seller-name:hover { opacity: .78; }
+    .seller-verified {
+      width: 19px; height: 19px;
+      flex: 0 0 auto;
+      fill: #229ED9;
+      filter: drop-shadow(0 1px 4px rgba(34,158,217,.28));
+    }
+    .seller-verified-check {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .seller-caption { margin-top: 4px; color: var(--text-tertiary); font-size: 11px; }
+
+    /* ============ ОБЗОР (что внутри) ============ */
+    .overview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+      animation: fadeSlideUp .8s .2s both;
+    }
+    .ov-item {
+      padding: 18px 20px;
+      border-radius: 24px;
+      border: 1px solid var(--glass-border);
+      background: linear-gradient(145deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+    .ov-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+    .ov-file {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.4;
+      word-break: break-word;
+      margin-bottom: 6px;
+    }
+    .ov-file .dim { color: var(--text-secondary); }
+    .ov-desc { font-size: 12.5px; color: var(--text-tertiary); line-height: 1.5; }
+
+    .key-idea {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 18px 22px;
+      margin-bottom: 36px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.05);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      animation: fadeSlideUp .8s .26s both;
+    }
+    .key-idea b { color: #fff; font-weight: 600; }
+    .key-idea svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; stroke: #fff; stroke-width: 1.8; fill: none; }
+
+    /* ============ КАРТОЧКА (жидкое стекло) ============ */
+    .glass-card {
+      position: relative;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(145deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.05) 100%);
+      backdrop-filter: blur(40px) saturate(150%);
+      -webkit-backdrop-filter: blur(40px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 40px 80px -20px rgba(0, 0, 0, 0.9),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+        0 1px 1px rgba(255, 255, 255, 0.1) inset;
+      overflow: hidden;
+      transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1), border-color 0.4s ease;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 10%; right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+      pointer-events: none;
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.06) 0%, transparent 50%);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .glass-card:hover { border-color: rgba(255, 255, 255, 0.15); }
+
+    /* появление при прокрутке */
+    .reveal { opacity: 0; transform: translateY(40px) scale(.97); filter: blur(8px); }
+    .reveal.in {
+      opacity: 1; transform: none; filter: none;
+      transition: opacity .8s cubic-bezier(0.19,1,0.22,1), transform .8s cubic-bezier(0.19,1,0.22,1), filter .8s cubic-bezier(0.19,1,0.22,1);
+    }
+
+    /* ============ ШАГИ ============ */
+    .steps { display: flex; flex-direction: column; gap: 20px; }
+
+    .step {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 26px;
+      padding: 32px 34px 32px 30px;
+    }
+
+    .step-visual { position: relative; width: 72px; height: 72px; }
+    .step-ring {
+      position: absolute; inset: 0;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.1);
+      animation: ringRotate 12s linear infinite;
+    }
+    .step-ring::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 30%;
+      width: 40%; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+    }
+    @keyframes ringRotate { to { transform: rotate(360deg); } }
+    .step-core {
+      position: absolute; inset: 5px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.14);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 700; letter-spacing: -.03em;
+      box-shadow: 0 16px 32px -10px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.15) inset;
+      overflow: hidden;
+    }
+    .step-core::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.2) 50%, transparent 70%);
+      animation: shimmer 3.5s ease-in-out infinite;
+    }
+    @keyframes shimmer { 0%, 100% { left: -100%; } 50% { left: 100%; } }
+
+    .step-body { min-width: 0; position: relative; z-index: 1; }
+
+    .step-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+    .step-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+    .step-text {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .step-text + .step-text { margin-top: 10px; }
+    .step-text b { color: #fff; font-weight: 600; }
+
+    .path {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.1);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #fff;
+      white-space: nowrap;
+      line-height: 1.6;
+    }
+
+    .step-list { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; counter-reset: s; list-style: none; }
+    .step-list li {
+      position: relative;
+      padding-left: 30px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      counter-increment: s;
+    }
+    .step-list li::before {
+      content: counter(s);
+      position: absolute; left: 0; top: 2px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.06);
+      font-size: 11px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-list li b { color: #fff; font-weight: 600; }
+
+    /* ссылки-кнопки */
+    .link-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 16px;
+      padding: 11px 20px;
+      border-radius: 100px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+      color: #fff;
+      font-size: 13.5px; font-weight: 600;
+      text-decoration: none;
+      transition: background .3s ease, transform .4s cubic-bezier(0.19,1,0.22,1);
+    }
+    .link-btn:hover { background: rgba(255,255,255,.14); transform: translateY(-2px); }
+    .link-btn svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 2.2; fill: none; }
+
+    /* ID-поля */
+    .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+    .id-field label {
+      display: block;
+      font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+    .id-field input {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.35);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .3s ease, box-shadow .3s ease;
+    }
+    .id-field input::placeholder { color: rgba(255,255,255,.22); }
+    .id-field input:focus { border-color: rgba(255,255,255,.5); box-shadow: 0 0 0 4px rgba(255,255,255,.07); }
+    .id-field.shake input { animation: shake .45s; border-color: #fff; }
+    @keyframes shake {
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* код */
+    .code {
+      position: relative;
+      margin-top: 14px;
+      padding: 16px 18px;
+      padding-right: 108px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.4);
+      border: 1px solid rgba(255,255,255,.1);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: rgba(255,255,255,.88);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code .ph { color: rgba(255,255,255,.35); }
+    .copy-btn {
+      position: absolute; top: 10px; right: 10px;
+      padding: 7px 14px;
+      border-radius: 100px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.1);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: background .25s ease;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,.2); }
+    .copy-btn.done { background: #fff; color: #000; }
+
+    /* «найти → заменить» */
+    .replace {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.28);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .replace .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-tertiary); }
+    .replace .arrow { color: var(--text-tertiary); font-size: 16px; }
+    .chip {
+      position: relative;
+      padding: 7px 14px;
+      border-radius: 100px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.08);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background .25s ease, color .25s ease;
+    }
+    .chip:hover { background: rgba(255,255,255,.16); }
+    .chip.done { background: #fff; color: #000; }
+    .chip .ph { color: rgba(255,255,255,.4); }
+    .chip.done .ph { color: rgba(0,0,0,.45); }
+    .hint { margin-top: 8px; font-size: 12px; color: var(--text-tertiary); }
+
+    /* заметки */
+    .note {
+      display: flex; gap: 12px; align-items: flex-start;
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      font-size: 13px; line-height: 1.6;
+      color: var(--text-secondary);
+    }
+    .note svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 2px; stroke: rgba(255,255,255,.7); stroke-width: 2; fill: none; }
+    .note b { color: #fff; font-weight: 600; }
+    .note.warn { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
+
+    /* ============ ПРОБЛЕМЫ ============ */
+    .panel { padding: 32px 34px; }
+    .panel-title { font-size: 21px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 18px; position: relative; z-index: 1; }
+    .faq { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+    .faq-item { padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+    .faq-q { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .faq-a { font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+    .faq-a b { color: #fff; font-weight: 600; }
+
+    /* ============ ФИНАЛ ============ */
+    .final { padding: 40px 34px; text-align: center; }
+    .final > * { position: relative; z-index: 1; }
+    .final-icon {
+      width: 64px; height: 64px; margin: 0 auto 20px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.02));
+      display: flex; align-items: center; justify-content: center;
+    }
+    .final-icon svg { width: 30px; height: 30px; stroke: #fff; stroke-width: 1.8; fill: none; filter: drop-shadow(0 0 10px rgba(255,255,255,.35)); }
+    .final-title { font-size: 24px; font-weight: 700; letter-spacing: -.03em; margin-bottom: 10px; }
+    .final-text { font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); max-width: 440px; margin: 0 auto 24px; }
+
+    .main-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px 32px;
+      border-radius: 100px;
+      background: #fff; color: #000;
+      font-family: inherit; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em;
+      text-decoration: none;
+      box-shadow: 0 10px 30px -8px rgba(255,255,255,.25), 0 0 0 1px rgba(255,255,255,.1), 0 1px 0 rgba(255,255,255,.9) inset;
+      transition: transform .4s cubic-bezier(0.19,1,0.22,1), box-shadow .4s cubic-bezier(0.19,1,0.22,1);
+    }
+    .main-btn:hover { transform: translateY(-2px) scale(1.01); box-shadow: 0 18px 40px -10px rgba(255,255,255,.4), 0 0 0 1px rgba(255,255,255,.2), 0 1px 0 rgba(255,255,255,.9) inset; }
+    .main-btn svg { width: 16px; height: 16px; stroke: #000; stroke-width: 2.4; fill: none; }
+
+    /* ============ ФУТЕР ============ */
+    .footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+    }
+
+    /* ============ АДАПТИВ ============ */
+    @media (max-width: 640px) {
+      body { padding: 32px 14px 48px; }
+      .seller-profile { margin-bottom: 28px; padding-right: 17px; }
+      .seller-avatar { width: 56px; height: 56px; }
+      .seller-name { font-size: 15px; }
+      .overview, .id-grid { grid-template-columns: 1fr; }
+      .glass-card { border-radius: 30px; }
+      .step { grid-template-columns: 1fr; gap: 18px; padding: 26px 22px; }
+      .step-visual { width: 56px; height: 56px; }
+      .step-ring { border-radius: 17px; }
+      .step-core { inset: 4px; border-radius: 14px; font-size: 21px; }
+      .step-title { font-size: 19px; }
+      .panel, .final { padding: 28px 22px; }
+      .code { padding-right: 18px; padding-top: 52px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+  .container{max-width:1120px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.nav{position:sticky;top:20px;padding:14px;border-radius:28px;border:1px solid var(--glass-border);background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.02));backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);max-height:calc(100vh - 40px);overflow-y:auto;animation:fadeSlideUp .8s .2s both}
+.nav-title{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-tertiary);padding:6px 10px 10px}
+.nav-list{display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:none;border-radius:14px;background:transparent;color:var(--text-secondary);font-family:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer;transition:background .25s ease,color .25s ease}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.nav-num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.2);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff}
+.nav-item.active .nav-num{background:#fff;color:#000;border-color:#fff}
+.chapter{display:none}
+.chapter.active{display:block;animation:fadeSlideUp .6s cubic-bezier(0.19,1,0.22,1) both}
+.ch-head{margin-bottom:22px}
+.ch-kicker{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:10px}
+.ch-title{font-size:clamp(26px,3.6vw,36px);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin-bottom:12px;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.6) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ch-lead{font-size:15px;line-height:1.65;color:var(--text-secondary);max-width:680px}
+.ch-lead b{color:#fff;font-weight:600}
+.card{padding:28px 30px;margin-bottom:18px}
+.card>*{position:relative;z-index:1}
+.card-title{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-bottom:12px;line-height:1.3}
+.card-title small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary);display:block;margin-bottom:6px}
+.card .step-text,.card .step-list{max-width:none}
+.card .step-text+.code,.card .step-text+.table-wrap{margin-top:14px}
+.tag{display:inline-block;padding:2px 9px;border-radius:100px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;vertical-align:middle;margin-right:6px}
+.table-wrap{overflow-x:auto;margin-top:14px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25)}
+table.ref{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55}
+table.ref th{text-align:left;padding:11px 14px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-tertiary);border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+table.ref td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--text-secondary);vertical-align:top}
+table.ref tr:last-child td{border-bottom:none}
+table.ref td:first-child{color:#fff;font-family:var(--mono);font-size:12px;white-space:nowrap}
+table.ref td b{color:#fff;font-weight:600}
+table.ref td code,.step-text code{font-family:var(--mono);font-size:12px;color:#fff;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 6px}
+table.ref td.mono{font-family:var(--mono);font-size:12px;color:#fff;white-space:nowrap}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px}
+.pager button{padding:13px 22px;border-radius:100px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .25s ease,transform .3s cubic-bezier(0.19,1,0.22,1)}
+.pager button:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}
+.pager .next{background:#fff;color:#000;border-color:#fff}
+.pager .next:hover{background:#fff}
+.pager .ph{visibility:hidden}
+.code{margin-top:14px}
+.code.small{font-size:12px}
+.step{margin-bottom:18px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:12.5px;color:var(--text-tertiary)}
+@media (max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .nav{position:static;max-height:none;padding:10px;border-radius:22px}
+ .nav-title{display:none}
+ .nav-list{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+ .nav-item{width:auto;white-space:nowrap;flex:0 0 auto;background:rgba(255,255,255,.05)}
+}
+@media (max-width:640px){.card{padding:22px 20px}.pager button{padding:12px 16px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div><div class="grid-overlay"></div>
+<div class="container">
+<header class="header"><div class="status"><span class="status-dot"></span>Гайд · 15 глав</div><h1 class="header-title">Toilet Tower Defense</h1><p class="header-sub">Запуск игры и настройка каждой системы: валюты, магазин, крейты, награды, коды, юниты.</p></header>
+<section class="seller-profile" aria-label="Профиль продавца">
+      <a class="seller-avatar-link" href="https://playerok.com/profile/MisterGemerYT/products" target="_blank" rel="noopener noreferrer" aria-label="Профиль MisterGemerYT на Playerok">
+        <img class="seller-avatar" src="https://sapi.playerok.com/auth/img/q0URY74trnf2SCd_PueP4uNcAxN3w2-tmDd3STk4ztg/rs:fill:0:360:1/g:no/quality:99/czM6Ly9wbC1hdXRoL3NlbGVjdGVsL2ltYWdlcy9hdmF0YXJzLzAxYTBmZDYxLWM5YjQtN2Y1Ni1hNDgzLWViMTE5MzM2YTcwOC5qcGc.jpg" alt="Аватар MisterGemerYT">
+      </a>
+      <div class="seller-info">
+        <div class="seller-label">Продавец</div>
+        <a class="seller-name" href="https://playerok.com/profile/MisterGemerYT/products" target="_blank" rel="noopener noreferrer">
+          MisterGemerYT
+          <svg class="seller-verified" viewBox="0 0 24 24" role="img" aria-label="Галочка подтверждения">
+            <circle cx="12" cy="12" r="10.5"/>
+            <path class="seller-verified-check" d="m7.2 12.2 3.1 3.1 6.6-6.7"/>
+          </svg>
+        </a>
+        <div class="seller-caption">Профиль на Playerok</div>
+      </div>
+    </section>
+<div class="layout"><nav class="nav" aria-label="Главы"><div class="nav-title">Главы</div><div class="nav-list"><button class="nav-item active" type="button" data-ch="1"><span class="nav-num">1</span>Запуск игры</button><button class="nav-item" type="button" data-ch="2"><span class="nav-num">2</span>Ваши ID (сделайте сразу)</button><button class="nav-item" type="button" data-ch="3"><span class="nav-num">3</span>Data: стартовая валюта</button><button class="nav-item" type="button" data-ch="4"><span class="nav-num">4</span>Своя валюта</button><button class="nav-item" type="button" data-ch="5"><span class="nav-num">5</span>Геймпассы и товары (ID)</button><button class="nav-item" type="button" data-ch="6"><span class="nav-num">6</span>Паки в магазине</button><button class="nav-item" type="button" data-ch="7"><span class="nav-num">7</span>Крейты</button><button class="nav-item" type="button" data-ch="8"><span class="nav-num">8</span>Награды за время</button><button class="nav-item" type="button" data-ch="9"><span class="nav-num">9</span>Ежедневные награды</button><button class="nav-item" type="button" data-ch="10"><span class="nav-num">10</span>Батлпасс</button><button class="nav-item" type="button" data-ch="11"><span class="nav-num">11</span>Коды</button><button class="nav-item" type="button" data-ch="12"><span class="nav-num">12</span>Update Log</button><button class="nav-item" type="button" data-ch="13"><span class="nav-num">13</span>Мерчант</button><button class="nav-item" type="button" data-ch="14"><span class="nav-num">14</span>Юниты: добавить в игру и в бой</button><button class="nav-item" type="button" data-ch="15"><span class="nav-num">15</span>Справочник конфигов</button></div></nav><main><section class="chapter active" id="ch1" data-ch="1"><div class="ch-head"><div class="ch-kicker">Глава 1 из 15</div><h2 class="ch-title">Запуск игры</h2><p class="ch-lead">Из двух файлов получится ваша собственная игра в Roblox. Делайте шаги по порядку. Метки <span class="tag">LOBBY</span> и <span class="tag">GAMEPLAY</span> показывают, в каком файле нужно работать.</p></div><article class="glass-card card"><h3 class="card-title">Как пользоваться этим гайдом</h3><p class="step-text">Пути записаны как <span class="path">ReplicatedStorage → Gamepasses</span>: откройте в Studio окно <b>View → Explorer</b>, раскройте папки по порядку и дважды кликните по скрипту.</p><p class="step-text"><b>Поиск и замена по всем скриптам сразу:</b> <span class="path">Ctrl + Shift + F</span> — найти, <span class="path">Ctrl + Shift + H</span> — заменить везде. Так проще всего менять ID.</p><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div><b>Правило двух копий.</b> Многие настройки лежат в двух местах: клиентская копия (для интерфейса) и серверная (для выдачи). Если в главе написано «две копии», меняйте обе одинаково. Также ключевые модули (<b>Module_Towers</b>, <b>Data</b>) есть и в LOBBY, и в GAMEPLAY — их тоже нужно держать одинаковыми.</div></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">1</div></div><div class="step-body"><div class="step-badge">Подготовка</div><h2 class="step-title">Установите Roblox Studio</h2><p class="step-text">Скачайте бесплатную программу Roblox Studio, запустите её и войдите в аккаунт Roblox, на котором будет жить игра.</p><a class="link-btn" href="https://create.roblox.com/landing" target="_blank" rel="noopener noreferrer">Скачать Roblox Studio<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">2</div></div><div class="step-body"><div class="step-badge">Лобби</div><h2 class="step-title">Опубликуйте LOBBY как новую игру</h2><ol class="step-list"><li>Откройте файл <b>LOBBY</b> в Studio (двойной клик или <span class="path">File → Open</span>).</li><li>Нажмите <span class="path">File → Publish to Roblox As…</span></li><li>Выберите <b>Create new experience</b>, придумайте название и нажмите <b>Create</b>.</li></ol><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Лобби становится <b>стартовым местом</b> игры — в него будут заходить игроки.</div></div></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">3</div></div><div class="step-body"><div class="step-badge">Карты</div><h2 class="step-title">Создайте второе место и загрузите в него GAMEPLAY</h2><ol class="step-list"><li><b>Creator Hub</b> → <span class="path">Creations</span> → ваша игра → раздел <span class="path">Places</span> → создайте новое место (<b>Create place</b>).</li><li>В Studio откройте файл <b>GAMEPLAY</b> → <span class="path">File → Publish to Roblox As…</span></li><li>Выберите <b>вашу игру</b>, затем <b>только что созданное пустое место</b> и подтвердите (<b>Overwrite</b>).</li></ol><a class="link-btn" href="https://create.roblox.com/dashboard/creations" target="_blank" rel="noopener noreferrer">Открыть Creator Hub<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div><b>Не публикуйте GAMEPLAY как новую игру.</b> Если места окажутся в разных играх, телепорт и сохранение прогресса не будут работать.</div></div></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">4</div></div><div class="step-body"><div class="step-badge">ID мест</div><h2 class="step-title">Узнайте ID обоих мест</h2><ol class="step-list"><li>Откройте файл в Studio и включите <span class="path">View → Output</span> и <span class="path">View → Command Bar</span>.</li><li>В Command Bar введите <span class="path">print(game.PlaceId)</span> и нажмите <b>Enter</b>.</li><li>Число в Output — ID этого места. Повторите для второго файла.</li></ol><div class="id-grid"><div class="id-field" id="f-lobby"><label for="in-lobby">ID лобби (LOBBY)</label><input id="in-lobby" type="text" inputmode="numeric" autocomplete="off" placeholder="например, 123456789012345"></div><div class="id-field" id="f-gp"><label for="in-gp">ID карт (GAMEPLAY)</label><input id="in-gp" type="text" inputmode="numeric" autocomplete="off" placeholder="например, 987654321098765"></div></div><p class="hint">Впишите числа сюда — в шагах 5 и 6 они подставятся в команды сами.</p></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">5</div></div><div class="step-body"><div class="step-badge">Файл LOBBY</div><h2 class="step-title">Пропишите ID карт в лобби</h2><p class="step-text"><b>Сначала лифты.</b> В файле LOBBY вставьте команду в <span class="path">Command Bar</span> и нажмите Enter — она укажет всем 16 лифтам, куда телепортировать игроков.</p><div class="code" data-needs="gp"><button class="copy-btn" type="button">Копировать</button>for _, e in workspace.NewLobby.Elevators:GetChildren() do
+    e:SetAttribute(&quot;PlaceId&quot;, <span class="bind" data-bind="gp">ID_КАРТ</span>)
+end
+print(&quot;Готово&quot;)</div><p class="step-text"><b>Затем один скрипт.</b> Нажмите <span class="path">Ctrl + Shift + H</span>, найдите число слева, замените на число справа, нажмите <b>Replace All</b>.</p><div class="replace" data-needs="gp"><span class="lbl">Найти</span><button class="chip" type="button" data-copy="91270956393816">91270956393816</button><span class="arrow">→</span><span class="lbl">Заменить на</span><button class="chip" type="button" data-copy-bind="gp"><span class="bind" data-bind="gp">ID_КАРТ</span></button></div><p class="hint">Нажмите на число, чтобы скопировать.</p></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">6</div></div><div class="step-body"><div class="step-badge">Файл GAMEPLAY</div><h2 class="step-title">Пропишите ID в картах</h2><p class="step-text">В файле GAMEPLAY нажмите <span class="path">Ctrl + Shift + H</span> и выполните две замены (после каждой — <b>Replace All</b>). Они нужны, чтобы после боя игроков возвращало в ваше лобби, а «повтор карты» работал.</p><div class="replace" data-needs="gp"><span class="lbl">Найти</span><button class="chip" type="button" data-copy="96281362128731">96281362128731</button><span class="arrow">→</span><span class="lbl">Заменить на</span><button class="chip" type="button" data-copy-bind="gp"><span class="bind" data-bind="gp">ID_КАРТ</span></button></div><div class="replace" data-needs="lobby"><span class="lbl">Найти</span><button class="chip" type="button" data-copy="129712108360225">129712108360225</button><span class="arrow">→</span><span class="lbl">Заменить на</span><button class="chip" type="button" data-copy-bind="lobby"><span class="bind" data-bind="lobby">ID_ЛОББИ</span></button></div></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">7</div></div><div class="step-body"><div class="step-badge">Настройки</div><h2 class="step-title">Включите доступ к сервисам и опубликуйте заново</h2><ol class="step-list"><li><span class="path">Home → Game Settings → Security</span>.</li><li>Включите <b>Enable Studio Access to API Services</b> и <b>Allow HTTP Requests</b>, нажмите <b>Save</b> (один раз на всю игру).</li><li><b>Опубликуйте оба файла заново</b>: в каждом <span class="path">File → Publish to Roblox</span> (<span class="path">Ctrl + P</span>).</li></ol><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>Без повторной публикации оба файла останутся со старыми ID, и лифты не заработают.</div></div></div></article><article class="glass-card step"><div class="step-visual"><div class="step-ring"></div><div class="step-core">8</div></div><div class="step-body"><div class="step-badge">Запуск</div><h2 class="step-title">Откройте игру для всех и проверьте</h2><ol class="step-list"><li><span class="path">Game Settings → Permissions</span> → доступ <b>Public</b> → <b>Save</b>.</li><li>Запустите игру <b>не из Studio</b>, а с сайта или из приложения Roblox (в Creator Hub нажмите на игру → <b>Play</b>). В Studio телепорты между местами не работают — это нормально.</li><li>Зайдите в лифт в лобби. Если вас перенесло на карту — всё настроено. После боя игра вернёт вас в лобби.</li></ol><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>Дальше пройдите главу 2 «Ваши ID» — без неё админ-права остаются у чужих аккаунтов.</div></div></div></article><div class="pager"><button class="ph" type="button">.</button><button class="next" type="button" data-go="2">Ваши ID (сделайте сразу) →</button></div></section><section class="chapter" id="ch2" data-ch="2"><div class="ch-head"><div class="ch-kicker">Глава 2 из 15</div><h2 class="ch-title">Ваши ID (сделайте сразу)</h2><p class="ch-lead">В файлах остались <b>ID автора оригинала</b>: админы, группа, ранги. Пока вы их не замените, чужие аккаунты имеют права, а награда «за вступление в группу» ведёт в чужую группу. Сделайте это сразу.</p></div><article class="glass-card card"><h3 class="card-title"><small>Безопасность</small>Админ-права (команды Cmdr)</h3><p class="step-text">Админ-панель открывается кнопкой <b>Admin</b> в лобби. Право на неё задано списком UserId в четырёх местах. Замените все три числа <code>2622006057</code>, <code>9370601852</code>, <code>11920598057</code> на свой UserId (остальные строки удалите).</p><div class="table-wrap"><table class="ref"><thead><tr><th>Файл</th><th>Где</th></tr></thead><tbody><tr><td><span class="tag">LOBBY</span></td><td><span class="path">ServerScriptService → Cmdr → Hooks → BeforeRun</span><br>таблица <code>Admins</code> — кто может запускать команды</td></tr><tr><td><span class="tag">LOBBY</span></td><td><span class="path">StarterGui → Main → Main → Buttons2 → Handler</span><br>список <code>ALLOWED_IDS</code> — кто видит кнопку Admin</td></tr><tr><td><span class="tag">GAMEPLAY</span></td><td><span class="path">ServerScriptService → Cmdr → Hooks → BeforeRun</span><br>таблица <code>Admins</code> — админ-команды в бою</td></tr></tbody></table></div><p class="step-text">Быстрее всего: <span class="path">Ctrl + Shift + H</span> — заменить каждое из трёх чисел на ваш UserId в обоих файлах.</p><div class="replace"><span class="lbl">Найти</span><button class="chip" type="button" data-copy="2622006057">2622006057</button><span class="arrow">→</span><span class="lbl">Заменить на</span><span class="path">ВАШ_USERID</span></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Свой UserId — число в адресе вашего профиля: <b>roblox.com/users/<u>ЧИСЛО</u>/profile</b>.</div></div></article><article class="glass-card card"><h3 class="card-title">Теги над ником (Ranks)</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ReplicatedStorage → Ranks</span> — таблица <code>[UserId] = "Название"</code>. Это подписи над игроком: Owner, Co Owner, Game Partner, Helper, Moderator, HeadModerator. Впишите свои аккаунты и удалите чужие.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>local Ranks = {
+	[ВАШ_USERID] = &quot;Owner&quot;,
+	[USERID_ПОМОЩНИКА] = &quot;Helper&quot;,
+}
+return Ranks</div></article><article class="glass-card card"><h3 class="card-title">Группа Roblox</h3><p class="step-text">Группа используется для награды «вступи в группу» (300 Cash + крейт <b>Group Scientist Crate</b>) и для тега над ником. Создайте свою группу (бесплатно) и замените ID <code>35968368</code> везде одной операцией.</p><div class="replace"><span class="lbl">Найти</span><button class="chip" type="button" data-copy="35968368">35968368</button><span class="arrow">→</span><span class="lbl">Заменить на</span><span class="path">ID_ВАШЕЙ_ГРУППЫ</span></div><div class="table-wrap"><table class="ref"><thead><tr><th>Скрипт</th><th>Что делает</th></tr></thead><tbody><tr><td><span class="path">ServerScriptService → Scripts → FreeRewardForGroup</span></td><td>выдаёт награду за вступление в группу</td></tr><tr><td><span class="path">ServerScriptService → PlayerTags</span></td><td>тег над ником по рангу в группе</td></tr><tr><td><span class="path">ServerScriptService → Scripts → PlayerInfo</span></td><td>высота таблички над головой по рангу</td></tr></tbody></table></div><p class="step-text">Остальные группы в коде — служебные (теги в обмене, награда <code>RewardsService</code>, проверка в <code>InventoryHandler</code>: <code>35418365</code>, <code>861296727</code>, <code>9219474</code>). Найдите их через <span class="path">Ctrl + Shift + F</span> и замените на свою группу.</p><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>В <code>InventoryHandler</code> есть проверка <code>GetRankInGroup(9219474) &lt;= 200 → Kick("You are not whitelisted!")</code>. Если оставить чужую группу, это место может выкидывать игроков. Замените ID на свою группу или удалите проверку.</div></div></article><article class="glass-card card"><h3 class="card-title">Что ещё заменить на своё</h3><p class="step-text">Это не обязательно для запуска, но важно для дохода: ID геймпассов и Developer Products — глава 5. Там же есть готовая таблица всех ID.</p></article><div class="pager"><button class="prev" type="button" data-go="1">← Запуск игры</button><button class="next" type="button" data-go="3">Data: стартовая валюта →</button></div></section><section class="chapter" id="ch3" data-ch="3"><div class="ch-head"><div class="ch-kicker">Глава 3 из 15</div><h2 class="ch-title">Data: стартовая валюта</h2><p class="ch-lead"><b>Data</b> — шаблон данных игрока: деньги, инвентарь, награды. Здесь же меняется стартовая валюта. Шаблон применяется <b>только к новым игрокам</b>.</p></div><article class="glass-card card"><h3 class="card-title"><small>Как сменить начальную валюту</small>Где лежит</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ServerScriptService → Data</span> (ModuleScript), блок <code>ProfileTemplate</code>. В <span class="tag">GAMEPLAY</span> такой же модуль, но настоящие данные создаются в лобби.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>local ProfileTemplate = {
+	TransferredData = false,
+	Cash = 157770,      -- стартовые монеты
+	Wins = 0,           -- победы
+	Gems = 0,           -- гемы
+	...
+	Inventory = {
+		Towers = { StarterTower },  -- стартовый юнит
+		Crates = {},
+		MaxCapacity = 1000,         -- мест в инвентаре
+	},</div></article><article class="glass-card card"><h3 class="card-title">Шаги</h3><ol class="step-list"><li>Откройте <span class="path">ServerScriptService → Data</span>.</li><li>Найдите строку <code>Cash = 157770,</code> и поставьте нужное число. Гемы — строка <code>Gems = 0,</code>.</li><li>Опубликуйте файл LOBBY. Игроки, у которых уже есть профиль, сохранят свои деньги — шаблон их не трогает.</li><li><b>Чтобы проверить на себе или сбросить всех:</b> выберите скрипт <b>Data</b> → <b>Properties → Attributes → DataVersion</b> (сейчас <code>69</code>) → поставьте <code>70</code>. Все игроки получат <b>новые чистые профили</b> (старые данные останутся в хранилище, но не будут загружаться).</li></ol><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div><b>Важно:</b> в GAMEPLAY у скрипта <b>Data</b> должны быть то же имя хранилища (<code>"PlayerData4"</code>) и тот же <code>DataVersion</code>. Меняете версию — меняйте в обоих файлах, иначе карты не найдут профиль из лобби.</div></div></article><article class="glass-card card"><h3 class="card-title">Лимит монет</h3><p class="step-text">В том же скрипте, в функции <code>PlayerAdded</code>, есть ограничение: если у игрока больше 2 500 000 Cash, при заходе значение урезается до 2 500 000. Измените число или удалите этот блок:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>if Profiles[player][&quot;Data&quot;][&quot;Cash&quot;] &gt; 2500000 then
+	Profiles[player][&quot;Data&quot;][&quot;Cash&quot;] = 2500000
+end</div></article><article class="glass-card card"><h3 class="card-title">Что означает каждое поле шаблона</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>Cash / Gems / Wins</td><td>валюты и победы</td></tr><tr><td>Inventory.Towers</td><td>список юнитов игрока (в начале — <code>Speakerguy</code> из Module_Towers; смените имя в строке <code>TowersModule["Speakerguy"]</code> вверху скрипта)</td></tr><tr><td>Inventory.Crates</td><td>крейты игрока</td></tr><tr><td>Inventory.MaxCapacity</td><td>лимит юнитов + крейтов (с геймпассом 2xInventory удваивается)</td></tr><tr><td>Slots.Slot1…Slot5</td><td>экипированные юниты (берутся в бой)</td></tr><tr><td>Potions.Luck / Coin</td><td>зелья: количество и оставшееся время (Luck действует 1800 с, Coin 3600 с)</td></tr><tr><td>Gamepasses</td><td><code>PlayerLuck</code> (бонус удачи), <code>CoinsMultiplier</code> (множитель монет), флаги купленных пассов</td></tr><tr><td>DailyRewards</td><td>серия дней, забранные дни, время последнего захода</td></tr><tr><td>PlaytimeRewards</td><td>таймер «наград за время» и забранные ящики</td></tr><tr><td>ForeverPack2</td><td>купленные и забранные паки (глава 6)</td></tr><tr><td>UpdatesViewed</td><td>какие обновления игрок уже видел (глава 12)</td></tr><tr><td>UsedCodes</td><td>использованные коды (создаётся сам при вводе первого кода)</td></tr><tr><td>BattlePasssss</td><td>заготовка батлпасса без интерфейса (глава 10)</td></tr><tr><td>EggsAutoSell, EventEggsUpgrades, OpenedEventEggs</td><td>данные ивента с яйцами</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Новое поле просто добавьте в <code>ProfileTemplate</code>: у существующих игроков оно создастся само (<code>Reconcile</code>).</div></div></article><div class="pager"><button class="prev" type="button" data-go="2">← Ваши ID (сделайте сразу)</button><button class="next" type="button" data-go="4">Своя валюта →</button></div></section><section class="chapter" id="ch4" data-ch="4"><div class="ch-head"><div class="ch-kicker">Глава 4 из 15</div><h2 class="ch-title">Своя валюта</h2><p class="ch-lead">Как добавить новую валюту, например <b>Tokens</b>. Валюта — это число в Data плюс строка в интерфейсе. Ниже все места, которые нужно тронуть.</p></div><article class="glass-card card"><h3 class="card-title">1. Поле в Data</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ServerScriptService → Data</span>, в <code>ProfileTemplate</code> добавьте строку:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>Tokens = 0,</div><p class="step-text">Всё, что называется так же (<code>"Tokens"</code>), сразу заработает в крейтах, Developer Products и наградах.</p></article><article class="glass-card card"><h3 class="card-title">2. Список валют (для админ-команд)</h3><p class="step-text"><span class="path">ReplicatedStorage → CURRENCIES</span> — добавьте строку:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>return {
+	[&quot;Cash&quot;] = { name = &quot;Cash&quot; },
+	[&quot;Gems&quot;] = { name = &quot;Gems&quot; },
+	[&quot;Tokens&quot;] = { name = &quot;Tokens&quot; },
+}</div></article><article class="glass-card card"><h3 class="card-title">3. Строка в интерфейсе (HUD)</h3><ol class="step-list"><li><span class="path">StarterGui → Main → Main → Currencies</span>: скопируйте (<b>Ctrl + D</b>) рамку <b>GemAmount</b>, переименуйте копию в <b>TokenAmount</b>, поменяйте иконку.</li><li>Откройте <span class="path">StarterGui → Main → Main → CurrenciesHandler</span>: в таблицу <code>Currencies</code> добавьте <code>Tokens = "???",</code>, а в конец скрипта (перед блоками <code>UpdateMoneyClient</code>) вставьте:</li></ol><div class="code"><button class="copy-btn" type="button">Копировать</button>Currencies[&quot;Tokens&quot;] = FuncFolder:WaitForChild(&quot;GetCurrency&quot;):InvokeServer(&quot;Tokens&quot;)
+task.spawn(function()
+	while true do task.wait()
+		if not Currencies[&quot;Tokens&quot;] or Currencies[&quot;Tokens&quot;] == &quot;???&quot; then
+			Currencies[&quot;Tokens&quot;] = FuncFolder:WaitForChild(&quot;GetCurrency&quot;):InvokeServer(&quot;Tokens&quot;)
+		end
+		pcall(function()
+			currencies:WaitForChild(&quot;TokenAmount&quot;):WaitForChild(&quot;CurrencyLayout&quot;):WaitForChild(&quot;AmountLabel&quot;).Text = Currencies[&quot;Tokens&quot;] or &quot;???&quot;
+		end)
+	end
+end)</div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>В оригинальном блоке <b>Gems</b> запрос уходит на <code>"Eggs2025"</code> вместо <code>"Gems"</code> — замените на <code>"Gems"</code>, иначе гемы не подтянутся, если не загрузились с первого раза.</div></div></article><article class="glass-card card"><h3 class="card-title">4. Как использовать новую валюту</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Где</th><th>Как</th></tr></thead><tbody><tr><td>Крейты (глава 7)</td><td><span class="path">ServerStorage → Crates → Prices → ИмяКрейта</span>: <code>return { Tokens = 50 }</code> и атрибут крейта <code>CurrencyType = "Tokens"</code></td></tr><tr><td>Dev Product (глава 5)</td><td>назовите продукт <code>"Tokens 100"</code> в модуле Developer Products — выдастся 100 Tokens</td></tr><tr><td>Награда за бой</td><td>в Module_GameModes <code>Type = "Currency"</code>, <code>Name = "Tokens"</code></td></tr><tr><td>Коды (глава 11)</td><td><code>RewardType = "Tokens"</code> — работает в обновлённой функции кодов</td></tr><tr><td>Лидерборд</td><td>в скрипте <code>Leaderstats</code> добавьте <code>NumberValue</code> по образцу Cash</td></tr></tbody></table></div></article><div class="pager"><button class="prev" type="button" data-go="3">← Data: стартовая валюта</button><button class="next" type="button" data-go="5">Геймпассы и товары (ID) →</button></div></section><section class="chapter" id="ch5" data-ch="5"><div class="ch-head"><div class="ch-kicker">Глава 5 из 15</div><h2 class="ch-title">Геймпассы и товары (ID)</h2><p class="ch-lead">Все платные товары живут на <b>ID, созданных в Creator Hub</b>. Вы создаёте свои геймпассы и Developer Products, берёте их ID и заменяете старые. Проще всего — командой <b>Replace All</b>: один раз заменит ID и в серверных, и в клиентских скриптах.</p></div><article class="glass-card card"><h3 class="card-title">Как заменить любой ID — три действия</h3><ol class="step-list"><li>В Creator Hub: ваша игра → <b>Monetization</b> → создайте <b>Pass</b> или <b>Developer Product</b>, скопируйте его ID.</li><li>В Studio: <span class="path">Ctrl + Shift + H</span>, вставьте <b>старый ID</b> (нажмите на него в таблице ниже — он скопируется) и <b>новый ID</b>.</li><li>Нажмите <b>Replace All</b> и опубликуйте оба файла.</li></ol><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Геймпасс и Developer Product — разные вещи. Геймпасс покупается один раз навсегда, Developer Product можно покупать много раз (деньги, крейты, зелья, паки). Цену и название задаёте в Creator Hub — в игре цена геймпассов подтягивается сама.</div></div></article><article class="glass-card card"><h3 class="card-title">Геймпассы</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ReplicatedStorage → Gamepasses</span> — таблица «имя → ID геймпасса»:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>return {
+	[&quot;2xLuck&quot;]    = 1269050903,
+	[&quot;2xCoins&quot;]   = 1269526866,
+	[&quot;TripleEggs&quot;]= 1331921263,
+	[&quot;SkipEggs&quot;]  = 1331707622,
+	[&quot;AutoHatch&quot;] = 1338033551,
+}</div><div class="table-wrap"><table class="ref"><thead><tr><th>Старый ID</th><th>Пасс и что он даёт</th><th>Где ещё встречается</th></tr></thead><tbody><tr><td><button class="chip cid" type="button" data-copy="1269050903">1269050903</button></td><td><b>2xLuck</b> — удача: из PlayerLuck вычитается 1 (шансы выше)</td><td>Gamepasses; <span class="path">StarterGui → Main → Main → Summon → Handler</span></td></tr><tr><td><button class="chip cid" type="button" data-copy="1269526866">1269526866</button></td><td><b>2xCoins</b> — множитель монет +1 (×2)</td><td>Gamepasses; <span class="tag">GAMEPLAY</span> <span class="path">ServerScriptService → DataHandler</span>, <span class="path">StarterGui → GameGui → GameController</span></td></tr><tr><td><button class="chip cid" type="button" data-copy="1070817010">1070817010</button></td><td>старый ID 2xCoins</td><td>только в <span class="tag">GAMEPLAY</span> <code>GameController</code> — замените на тот же ваш ID 2xCoins</td></tr><tr><td><button class="chip cid" type="button" data-copy="1331921263">1331921263</button></td><td><b>TripleEggs</b> — ×3 открытие яиц (ивент)</td><td>Gamepasses; <span class="path">ServerScriptService → GamepassesHandler</span></td></tr><tr><td><button class="chip cid" type="button" data-copy="1331707622">1331707622</button></td><td><b>SkipEggs</b> — ускоренное открытие яиц</td><td>Gamepasses; GamepassesHandler</td></tr><tr><td><button class="chip cid" type="button" data-copy="1338033551">1338033551</button></td><td><b>AutoHatch</b> — авто-открытие яиц</td><td>Gamepasses; GamepassesHandler</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>Код ссылается ещё на пассы <b>2xInventory</b> (×2 места в инвентаре) и <b>X2GameSpeed</b>, но в таблице их нет. Создайте пасс и добавьте строки <code>["2xInventory"] = ID,</code> и <code>["X2GameSpeed"] = ID,</code>.</div></div><p class="step-text">Эффекты настраиваются в начале <span class="path">ServerScriptService → GamepassesHandler</span>: <code>X2_Luck_Gamepass_LuckAmount</code> (бонус удачи), <code>Inventory_Space_Gamepass_Amount</code> (во сколько раз больше мест), <code>Coins_Multiplier_Amount</code> (на сколько растёт множитель монет).</p><p class="step-text"><b>Как добавить новый пасс:</b> строка в таблицу Gamepasses → копия рамки пасса в магазине (<span class="path">StarterGui → Main → Main → ShopFrame → ShopList → ScrollingFrame → …Gamepass…</span>), <b>имя рамки = ключу из таблицы</b> → блок проверки владения и эффект в <code>GamepassesHandler</code> по образцу <code>2xCoins</code>.</p></article><article class="glass-card card"><h3 class="card-title">Developer Products: как работает модуль</h3><p class="step-text"><span class="path">ReplicatedStorage → Developer Products</span> — таблица «название → ID». Название решает, что получит игрок:</p><div class="table-wrap"><table class="ref"><thead><tr><th>Название</th><th>Что выдаётся</th></tr></thead><tbody><tr><td><code>"Titan Cameraguy"</code></td><td>юнит с таким именем из Module_Towers</td></tr><tr><td><code>"Cash 500"</code></td><td>500 валюты Cash. Формат: <b>ИмяВалюты Число</b> (<code>"Gems 100"</code>, <code>"Tokens 50"</code>)</td></tr></tbody></table></div><div class="code"><button class="copy-btn" type="button">Копировать</button>return {
+	[&quot;Titan Cameraguy&quot;] = 3312041897,
+	[&quot;TV Girl&quot;]         = 3318608090,
+	[&quot;Jetpack Cameraguy&quot;]= 3312042200,
+	[&quot;Cash 500&quot;]   = 3312044522,
+	[&quot;Cash 2500&quot;]  = 3312044697,
+	[&quot;Cash 5500&quot;]  = 3312044923,
+	[&quot;Cash 12500&quot;] = 3312045119,
+}</div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Эти строки выдаются автоматически в <code>ServerScriptService → DeveloperProduct Handler</code>. Чтобы добавить товар «Gems 100», достаточно новой строки в модуле — кода писать не нужно.</div></div></article><article class="glass-card card"><h3 class="card-title">Таблица всех Developer Products</h3><p class="step-text">Создайте в Creator Hub продукты по этому списку (название можно любое, цену — свою), получите новые ID и сделайте <b>Replace All</b> для каждой строки. Нажмите на старый ID, чтобы скопировать его в поиск.</p><div class="table-wrap"><table class="ref"><thead><tr><th>Старый ID</th><th>Что это</th><th>Где лежит</th></tr></thead><tbody><tr><td><button class="chip cid" type="button" data-copy="3312041897">3312041897</button></td><td>Titan Cameraguy (юнит)</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3318608090">3318608090</button></td><td>TV Girl (юнит)</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3312042200">3312042200</button></td><td>Jetpack Cameraguy (юнит)</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3312044522">3312044522</button></td><td>Cash 500</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3312044697">3312044697</button></td><td>Cash 2500</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3312044923">3312044923</button></td><td>Cash 5500</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3312045119">3312045119</button></td><td>Cash 12500</td><td>Developer Products</td></tr><tr><td><button class="chip cid" type="button" data-copy="3314207391">3314207391</button></td><td>Exclusive Scientist Crate ×1</td><td>DeveloperProduct Handler; ShopFrame → CratesHandler</td></tr><tr><td><button class="chip cid" type="button" data-copy="3314210110">3314210110</button></td><td>Exclusive Scientist Crate ×3</td><td>то же</td></tr><tr><td><button class="chip cid" type="button" data-copy="3314210780">3314210780</button></td><td>Exclusive Scientist Crate ×10</td><td>то же</td></tr><tr><td><button class="chip cid" type="button" data-copy="3314536094">3314536094</button></td><td>Luck-зелье ×1</td><td>DeveloperProduct Handler; ShopFrame → … → LuckBoost → BoostsHandler</td></tr><tr><td><button class="chip cid" type="button" data-copy="3314537561">3314537561</button></td><td>Luck-зелье ×10</td><td>то же</td></tr><tr><td><button class="chip cid" type="button" data-copy="3338618940">3338618940</button></td><td>Coin-зелье ×1</td><td>DeveloperProduct Handler; … → CoinBost → BoostsHandler</td></tr><tr><td><button class="chip cid" type="button" data-copy="3338619702">3338619702</button></td><td>Coin-зелье ×10</td><td>то же</td></tr><tr><td><button class="chip cid" type="button" data-copy="3350239350">3350239350</button></td><td>Starter / Glitch Pack</td><td>DeveloperProduct Handler; … → Starter Pack → Buy_Pack → Buy</td></tr><tr><td><button class="chip cid" type="button" data-copy="3338632376">3338632376</button></td><td>Сброс таймера подарков</td><td>DeveloperProduct Handler; StarterGui → FreeGiftsUI → Frame → handler</td></tr><tr><td><button class="chip cid" type="button" data-copy="3345681549">3345681549</button></td><td>Сброс дней ежедневных наград</td><td>DeveloperProduct Handler; StarterGui → DailyRewardsUI → DailyRewards</td></tr><tr><td><button class="chip cid" type="button" data-copy="3345681072">3345681072</button></td><td>Пропуск дней ежедневных наград</td><td>то же</td></tr><tr><td><button class="chip cid" type="button" data-copy="3325303894">3325303894</button></td><td>Донат-кнопка в лобби</td><td>Workspace → NewLobby → Fabyla → Part → Donate Pls → Script</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320922012">3320922012</button></td><td>Forever Pack №1</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320923149">3320923149</button></td><td>Forever Pack №2</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320923745">3320923745</button></td><td>Forever Pack №3</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320924128">3320924128</button></td><td>Forever Pack №4</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320924367">3320924367</button></td><td>Forever Pack №5</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320924666">3320924666</button></td><td>Forever Pack №6</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320924881">3320924881</button></td><td>Forever Pack №7</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320925292">3320925292</button></td><td>Forever Pack №8</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320925623">3320925623</button></td><td>Forever Pack №9</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320925889">3320925889</button></td><td>Forever Pack №10</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320926288">3320926288</button></td><td>Forever Pack №11</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320926843">3320926843</button></td><td>Forever Pack №12</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320927067">3320927067</button></td><td>Forever Pack №13</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320927477">3320927477</button></td><td>Forever Pack №14</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr><tr><td><button class="chip cid" type="button" data-copy="3320928402">3320928402</button></td><td>Forever Pack №15</td><td>глава 6: ServerStorage → Packs → Forever → Pack1 (и копия в ReplicatedStorage)</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Устаревшие ID старых магазинов (<code>2683325392</code>, <code>2689631512</code>, <code>2689666837</code>, <code>2689704913</code>, <code>3244731399</code>, <code>3259906669</code>, <code>3259907692</code>, <code>3259908324</code>) лежат в копиях магазина <b>ShopFrame22</b> и <b>CloverShop_v1</b> — прошлые ивенты. Основной магазин — <b>ShopFrame</b>; старые копии можно удалить.</div></div></article><article class="glass-card card"><h3 class="card-title">Известная ошибка: зелье Coin ×1</h3><p class="step-text">В <span class="path">ServerScriptService → DeveloperProduct Handler</span> у продукта <code>3338618940</code> нет строки подтверждения покупки — Roblox считает её необработанной и возвращает деньги. Добавьте её:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>elseif productId == 3338618940 then
+	PlayerDataHandler:ReturnProfile(player)[&quot;Data&quot;][&quot;Potions&quot;][&quot;Coin&quot;][&quot;Amount&quot;] += 1
+	return Enum.ProductPurchaseDecision.PurchaseGranted   -- ← добавить эту строку</div></article><div class="pager"><button class="prev" type="button" data-go="4">← Своя валюта</button><button class="next" type="button" data-go="6">Паки в магазине →</button></div></section><section class="chapter" id="ch6" data-ch="6"><div class="ch-head"><div class="ch-kicker">Глава 6 из 15</div><h2 class="ch-title">Паки в магазине</h2><p class="ch-lead">В магазине продаются <b>Forever Pack</b> — 15 платных паков за Robux. Купив пак, игрок получает 5 наград, которые забирает по очереди. Первая — всегда 100 Cash, остальные четыре выпадают случайно из «монеты / бусты / юнит».</p></div><article class="glass-card card"><h3 class="card-title"><small>Паки в магазине</small>Где лежит (две копии)</h3><p class="step-text"><span class="path">ReplicatedStorage → Modules → Data → Pack1</span> — для интерфейса<br><span class="path">ServerStorage → Packs → Forever → Pack1</span> — для выдачи наград<br>Содержимое должно быть <b>одинаковым</b>. Проще всего: отредактировать один, скопировать весь текст во второй.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>[1] = {
+	Price = 29,                      -- цена в Robux (только надпись)
+	Id = &quot;3320922012&quot;,               -- ID Developer Product (строкой)
+	PaidReward = &quot;...&quot;,              -- служебное поле, не используется
+	RandomRewardsFree = {            -- шансы награды в слотах 2–5
+		[&quot;Coins&quot;] = {1, 5},
+		[&quot;Boost&quot;] = {1, 10},
+		[&quot;Unit&quot;]  = {1, 30},
+	},
+	Unit = &quot;Titan Upgrade TV Guy&quot;,   -- какой юнит может выпасть
+	Coins = 250,                     -- сколько Cash в награде «Coins»
+	Boost = 1,                       -- сколько Luck-зелий в награде «Boost»
+},</div></article><article class="glass-card card"><h3 class="card-title">Что означает каждое поле</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>Price</td><td>число Robux, которое показывается на кнопке. Реальную цену задаёт Developer Product в Creator Hub — держите их одинаковыми</td></tr><tr><td>Id</td><td>ID вашего Developer Product (в кавычках). Должен совпадать с ID в <code>DeveloperProduct Handler</code> — меняйте через Replace All (глава 5)</td></tr><tr><td>RandomRewardsFree</td><td>веса наград: <code>{1, N}</code> — «1 из N». Чем меньше N, тем чаще выпадает. Слот 1 всегда 100 Cash, слоты 2–5 выбираются по этим весам</td></tr><tr><td>Unit</td><td>имя юнита (ключ в Module_Towers), которого можно получить</td></tr><tr><td>Coins</td><td>количество Cash в награде «Coins»</td></tr><tr><td>Boost</td><td>количество Luck-зелий в награде «Boost»</td></tr><tr><td>PaidReward</td><td>не используется</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Награды пака генерируются <b>один раз</b> и сохраняются у игрока (<code>Data.ForeverPack2.Pack</code>). Поэтому после правки шансов у уже зашедших игроков старые награды останутся. Для теста смените <code>DataVersion</code> (глава 3).</div></div></article><article class="glass-card card"><h3 class="card-title">Свои ID и количество паков</h3><ol class="step-list"><li>Создайте 15 Developer Products (названия любые, цены свои).</li><li>В обеих копиях Pack1 впишите их ID в поле <code>Id</code> или сделайте Replace All по таблице из главы 5.</li><li>Число паков ограничено 15: проверки <code>numberpack &lt; 1 or numberpack &gt; 15</code> в <span class="path">ServerStorage → Modules → Handlers → ForeverPack</span> и по одной строке на пак в <code>ProcessReceipt</code>. Хотите меньше — оставьте начало списка. Больше 15 — потребуется доработка кода и интерфейса.</li></ol></article><article class="glass-card card"><h3 class="card-title">Starter / Glitch Pack (одиночный пак)</h3><p class="step-text">Выдаётся в <span class="path">ServerScriptService → DeveloperProduct Handler</span>, блок <code>productId == 3350239350</code>: <b>15000 Cash</b>, юнит <b>Glitch Cameraguy</b>, <b>2 Coin-зелья</b>. Меняйте числа и название юнита прямо в этом блоке:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>PlayerDataHandler:ReturnProfile(player)[&quot;Data&quot;][&quot;Cash&quot;] += 15000
+GiveTower(player, &quot;Glitch Cameraguy&quot;, 1)
+PlayerDataHandler:ReturnProfile(player)[&quot;Data&quot;][&quot;Potions&quot;][&quot;Coin&quot;][&quot;Amount&quot;] += 2</div></article><div class="pager"><button class="prev" type="button" data-go="5">← Геймпассы и товары (ID)</button><button class="next" type="button" data-go="7">Крейты →</button></div></section><section class="chapter" id="ch7" data-ch="7"><div class="ch-head"><div class="ch-kicker">Глава 7 из 15</div><h2 class="ch-title">Крейты</h2><p class="ch-lead">Крейт — это три конфига с одним и тем же именем и карточка в магазине. Имя должно совпадать <b>буква в букву</b> во всех трёх местах.</p></div><article class="glass-card card"><h3 class="card-title"><small>Из чего состоит</small>Три конфига</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Где</th><th>Что хранит</th></tr></thead><tbody><tr><td><span class="path">ReplicatedStorage → Game → CratesTowers → ИмяКрейта</span></td><td>ModuleScript: список юнитов в крейте (данные юнита + <code>TowerChance</code> — процент для надписи) и <b>атрибуты</b> крейта</td></tr><tr><td><span class="path">ServerStorage → Crates → Chances → ИмяКрейта</span></td><td>ModuleScript: реальные шансы выпадения</td></tr><tr><td><span class="path">ServerStorage → Crates → Prices → ИмяКрейта</span></td><td>ModuleScript: цена крейта</td></tr></tbody></table></div></article><article class="glass-card card"><h3 class="card-title">Шаги: добавить свой крейт «My Crate»</h3><ol class="step-list"><li>Скопируйте (<b>Ctrl + D</b>) модуль <b>Exclusive Scientist Crate</b> в <span class="path">ReplicatedStorage → Game → CratesTowers</span> и переименуйте копию в <b>My Crate</b>. Внутри оставьте нужные юниты (см. пример ниже).</li><li>Выберите этот модуль → <b>Properties → Attributes</b> и задайте атрибуты (таблица ниже).</li><li>Так же скопируйте и переименуйте модуль в <span class="path">ServerStorage → Crates → Chances</span> и в <span class="path">ServerStorage → Crates → Prices</span>.</li><li>Впишите шансы и цену, опубликуйте LOBBY. Крейт появится в магазине сам.</li></ol><div class="table-wrap"><table class="ref"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td>Enabled</td><td><code>true</code> — крейт продаётся, <code>false</code> — скрыт (покупка запрещена)</td></tr><tr><td>CurrencyType</td><td>чем платить: <code>"Cash"</code>, <code>"Gems"</code>, своя валюта или <code>"Robux"</code></td></tr><tr><td>Image</td><td>иконка крейта, <code>rbxassetid://…</code></td></tr><tr><td>Order</td><td>порядок в магазине (меньше — выше)</td></tr><tr><td>InventoryOrder</td><td>порядок в инвентаре игрока</td></tr></tbody></table></div><p class="step-text">Необязательно: дочерний объект <b>CrateBackground</b> (UIGradient) — фон карточки.</p></article><article class="glass-card card"><h3 class="card-title">Шансы и цена (примеры)</h3><p class="step-text"><span class="path">ServerStorage → Crates → Chances → My Crate</span> — ключ = точное имя юнита из Module_Towers, значение <code>{1, N}</code>:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>return {
+	[&quot;Scientist Cameraguy&quot;]       = {1, 5},    -- часто
+	[&quot;Large Scientist Cameraguy&quot;] = {1, 15},   -- реже
+	[&quot;Engineer Cameraguy&quot;]        = {1, 111},  -- очень редко
+}</div><p class="step-text">Шансы <b>относительные</b>: игра берёт 1/N каждого юнита и сравнивает между собой. Реальный процент = (1/N) ÷ (сумма всех 1/N) × 100. Если нужно «ровно 50% / 30% / 20%», задайте <code>{1, 2}</code>, <code>{1, 3.33}</code>, <code>{1, 5}</code>.</p><p class="step-text"><span class="path">ServerStorage → Crates → Prices → My Crate</span> — цена в нужной валюте (можно в нескольких сразу — спишутся обе):</p><div class="code"><button class="copy-btn" type="button">Копировать</button>return { [&quot;Cash&quot;] = 5000 }
+-- или return { [&quot;Gems&quot;] = 50 }
+-- или return { [&quot;Robux&quot;] = 99 }  -- только для крейтов за Robux</div></article><article class="glass-card card"><h3 class="card-title">Юниты внутри крейта (ReplicatedStorage → Game → CratesTowers)</h3><p class="step-text">Каждый юнит в модуле — это копия его записи из Module_Towers плюс два поля:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>[&quot;Scientist Cameraguy&quot;] = {
+	DisplayName = &quot;Scientist Cameraguy&quot;,
+	name = &quot;Scientist Cameraguy&quot;,
+	rarity = &quot;Exclusive&quot;,
+	itemtype = &quot;Tower&quot;,
+	Damage = 1, Range = 0, Cooldown = 1,
+	MaxDamage = 1, MaxRange = 0, MaxCooldown = 1,
+	DPS = 1, MaxDPS = 1,
+	Image = &quot;rbxassetid://14199783157&quot;,
+	Price = 100,
+	Crate = script.Name,   -- обязательно: имя крейта
+	TowerChance = 70,      -- процент на карточке (только надпись)
+},</div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div><code>TowerChance</code> — это только текст «70%» на карточке. Реальный шанс задаётся в <b>Chances</b>, поэтому посчитайте проценты сами и впишите их.</div></div></article><article class="glass-card card"><h3 class="card-title">Крейт за Robux</h3><p class="step-text">Крейты за Robux продаются через Developer Products — по три товара на крейт (×1, ×3, ×10). Это единственный крейт-сценарий, где нужен код:</p><ol class="step-list"><li>Создайте 3 Developer Products и добавьте их ID в <span class="path">ServerScriptService → DeveloperProduct Handler</span> по образцу крейта Scientist:</li><li>В клиентском <span class="path">StarterGui → Main → Main → ShopFrame → CratesHandler</span> кнопки Buy1/Buy3/Buy10 вызывают <code>PromptProductPurchase</code> с фиксированными ID крейта Scientist для любого Robux-крейта — добавьте ветку <code>if v.Name == "My Crate"</code> с вашими ID.</li></ol><div class="code"><button class="copy-btn" type="button">Копировать</button>elseif productId == 111111111 then   -- My Crate ×1
+	amnt = 1
+	GiveCrate(player, &quot;My Crate&quot;)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+elseif productId == 222222222 then   -- My Crate ×3
+	amnt = 3
+	GiveCrate(player, &quot;My Crate&quot;)
+	return Enum.ProductPurchaseDecision.PurchaseGranted</div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Для крейтов за Cash/Gems/свою валюту код не нужен — только три конфига. Это самый простой путь.</div></div></article><article class="glass-card card"><h3 class="card-title">Общие настройки открытия</h3><p class="step-text">В начале <span class="path">ServerScriptService → CratesHandler</span>: <code>defaultLuck</code> — общая удача для крейтов (от N вычитается это число; игрок с пассом 2xLuck получает ещё бонус), <code>Open_Crate_CD</code> — пауза между открытиями в секундах (по умолчанию 1).</p></article><div class="pager"><button class="prev" type="button" data-go="6">← Паки в магазине</button><button class="next" type="button" data-go="8">Награды за время →</button></div></section><section class="chapter" id="ch8" data-ch="8"><div class="ch-head"><div class="ch-kicker">Глава 8 из 15</div><h2 class="ch-title">Награды за время</h2><p class="ch-lead">Награды за время онлайн: игрок сидит на сервере, и по достижении отметок (в секундах) может забрать подарок. За один подарок выпадает <b>одна</b> награда из трёх: Cash, зелье удачи или юнит.</p></div><article class="glass-card card"><h3 class="card-title"><small>Награды за время</small>Где лежит (две копии)</h3><p class="step-text"><span class="path">ReplicatedStorage → Modules → Data → DataRewards</span> — для интерфейса<br><span class="path">ServerStorage → Modules → Data → DataRewards</span> — для выдачи<br>Копии должны совпадать.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>[&quot;60&quot;] = {                       -- через сколько секунд онлайн открывается подарок
+	Rewards = {
+		Cash   = 100,                  -- сколько Cash
+		Potion = 1,                    -- сколько Luck-зелий
+		Unit   = &quot;Knife Titan Speakerguy&quot;, -- какой юнит
+	},
+	Chance = {
+		Cash   = {1, 2},               -- веса: 1 из N
+		Potion = {1, 15},
+		Unit   = {1, 10000},           -- юнит очень редкий
+	}
+},</div></article><article class="glass-card card"><h3 class="card-title">Что означает каждое поле</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>Ключ <code>"60"</code></td><td>время в секундах. Сейчас 9 отметок: 60, 120, 300, 500, 600, 800, 1200, 1400, 1800</td></tr><tr><td>Rewards.Cash</td><td>сколько монет получит игрок, если выпадет Cash</td></tr><tr><td>Rewards.Potion</td><td>сколько Luck-зелий</td></tr><tr><td>Rewards.Unit</td><td>имя юнита из Module_Towers</td></tr><tr><td>Chance.*</td><td>веса <code>{1, N}</code>: чем меньше N, тем вероятнее. Выпадет одна из трёх наград, шансы сравниваются между собой</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Хотите гарантированную награду — поставьте нужной <code>{1, 1}</code>, а остальным <code>{1, 100000}</code>.</div></div></article><article class="glass-card card"><h3 class="card-title">Сброс таймера и другие настройки</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Что</th><th>Где</th></tr></thead><tbody><tr><td>Время цикла (2 часа = 7200 с), после которого все подарки обновляются</td><td><span class="path">ServerScriptService → Data</span>: условие <code>PlaytimeTime &gt;= 7200</code></td></tr><tr><td>Платный сброс таймера подарков</td><td>Developer Product <code>3338632376</code> (глава 5)</td></tr><tr><td>Список юнитов, которые показаны в окне подарков</td><td><span class="path">StarterGui → FreeGiftsUI → Frame → PossibleUInits</span></td></tr><tr><td>Награда за вступление в группу (300 Cash + крейт)</td><td><span class="path">ServerScriptService → Scripts → FreeRewardForGroup</span>; число — строка <code>["Cash"] += 300</code>, крейт — <code>GiveCrate(player, 'Group Scientist Crate')</code></td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>В окне подарков 9 ячеек. Менять <b>значения</b> можно свободно. Новую отметку времени добавить можно, но для неё нужна ещё одна ячейка в интерфейсе <b>FreeGiftsUI</b>.</div></div></article><div class="pager"><button class="prev" type="button" data-go="7">← Крейты</button><button class="next" type="button" data-go="9">Ежедневные награды →</button></div></section><section class="chapter" id="ch9" data-ch="9"><div class="ch-head"><div class="ch-kicker">Глава 9 из 15</div><h2 class="ch-title">Ежедневные награды</h2><p class="ch-lead">Ежедневные награды: 10 дней подряд. Забрал — на следующий день открывается следующий. Пропустил больше суток — серия начинается заново.</p></div><article class="glass-card card"><h3 class="card-title"><small>Ежедневные награды</small>Где лежит</h3><p class="step-text"><span class="path">ReplicatedStorage → Modules → DailyRewardsData</span> — единственная копия, её читает и сервер, и интерфейс.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>[1]  = { Name = &quot;1&quot;,  Reward = 100,  Icon = &quot;rbxassetid://13795838240&quot;, Type = &quot;Coins&quot; },
+[5]  = { Name = &quot;5&quot;,  Reward = 500,  Icon = &quot;rbxassetid://13795838240&quot;, Type = &quot;Coins&quot; },
+[10] = { Name = &quot;10&quot;, Reward = &quot;Bunny Titan Speakerguy&quot;, Icon = &quot;rbxassetid://115914981485210&quot;, Type = &quot;Tower&quot; },</div></article><article class="glass-card card"><h3 class="card-title">Поля и типы наград</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Поле / Type</th><th>Значение</th></tr></thead><tbody><tr><td>Name</td><td>подпись дня</td></tr><tr><td>Reward</td><td>число (для Coins), имя юнита (для Tower) или <code>"Luck"</code> / <code>"Coin"</code> (для Boost)</td></tr><tr><td>Icon</td><td>иконка дня (<code>rbxassetid://…</code>)</td></tr><tr><td>Type = "Coins"</td><td>выдаёт <code>Reward</code> монет (Cash)</td></tr><tr><td>Type = "Boost"</td><td>выдаёт 1 зелье: <code>Reward = "Luck"</code> или <code>"Coin"</code></td></tr><tr><td>Type = "Tower"</td><td>выдаёт юнита с именем из <code>Reward</code></td></tr></tbody></table></div><div class="code"><button class="copy-btn" type="button">Копировать</button>[4] = { Name = &quot;4&quot;, Reward = &quot;Luck&quot;, Icon = &quot;rbxassetid://ВАШ_ID&quot;, Type = &quot;Boost&quot; },</div></article><article class="glass-card card"><h3 class="card-title">Что можно изменить ещё</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Что</th><th>Где</th></tr></thead><tbody><tr><td>Количество дней (сейчас 10)</td><td><span class="path">ServerScriptService → Data</span>: строка <code>if profile.Data.DailyRewards.Streak &gt; 10</code>, плюс ячейки в <span class="path">StarterGui → DailyRewardsUI</span></td></tr><tr><td>Сколько времени даётся на возвращение (сейчас 48 ч)</td><td>там же: <code>(60*60*24) * 2</code></td></tr><tr><td>Платный сброс / пропуск дней</td><td>Developer Products <code>3345681549</code> и <code>3345681072</code> (глава 5)</td></tr></tbody></table></div></article><div class="pager"><button class="prev" type="button" data-go="8">← Награды за время</button><button class="next" type="button" data-go="10">Батлпасс →</button></div></section><section class="chapter" id="ch10" data-ch="10"><div class="ch-head"><div class="ch-kicker">Глава 10 из 15</div><h2 class="ch-title">Батлпасс</h2><p class="ch-lead">Честно о том, что есть в файлах: <b>готового батлпасса в них нет</b>. Остались только заготовки, поэтому настраивать там нечего.</p></div><article class="glass-card card"><h3 class="card-title"><small>Что в файлах</small>Что осталось от батлпасса</h3><p class="step-text">• в <span class="path">ServerScriptService → Data</span> есть пустой раздел <code>BattlePasssss</code> (EXP, CurrentTier, ClaimedTiers…) — только данные;<br>• есть служебные события <code>ClaimQuestBP</code>, <code>SetQuest</code>, <code>UpdateQuest</code> в <code>ReplicatedStorage → Game</code>;<br>• ни интерфейса, ни серверной логики, которая начисляет опыт и выдаёт награды, в файлах нет.</p></article><article class="glass-card card"><h3 class="card-title">Чем его заменить прямо сейчас</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Нужно</th><th>Используйте</th></tr></thead><tbody><tr><td>Платные награды по ступеням</td><td><b>Forever Pack</b> (глава 6) — 15 тиров, платный пак открывает 5 наград</td></tr><tr><td>Награды за активность</td><td><b>Награды за время</b> (глава 8) и <b>ежедневные</b> (глава 9)</td></tr><tr><td>Сезонный контент</td><td><b>Update Log</b> (глава 12) + новый крейт с эксклюзивами (глава 7)</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>Полноценный батлпасс (опыт за бой, тиры, бесплатная и платная ветка, интерфейс) — это отдельная новая система, а не настройка существующей. Не пытайтесь «включить» его через <code>BattlePasssss</code>: рабочего кода за ним нет.</div></div></article><div class="pager"><button class="prev" type="button" data-go="9">← Ежедневные награды</button><button class="next" type="button" data-go="11">Коды →</button></div></section><section class="chapter" id="ch11" data-ch="11"><div class="ch-head"><div class="ch-kicker">Глава 11 из 15</div><h2 class="ch-title">Коды</h2><p class="ch-lead">Промокоды проверяются на сервере, игрок вводит их в магазине. Сейчас в игре один код — <b>10K</b> (450 Cash). Коды <b>регистрозависимы</b>: <code>10K</code> и <code>10k</code> — разные.</p></div><article class="glass-card card"><h3 class="card-title"><small>Коды</small>Где лежит</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ServerScriptService → Codes</span>, функция <code>UseCode</code>, внутри таблица <code>validCodes</code>. Модуль <code>ReplicatedStorage → Codes (In plans)</code> не используется.</p><div class="code"><button class="copy-btn" type="button">Копировать</button>local validCodes = {
+	[&quot;10K&quot;] = {
+		[&quot;RewardType&quot;] = &quot;Cash&quot;,
+		[&quot;Reward&quot;] = 450,
+	},
+}</div></article><article class="glass-card card"><h3 class="card-title">Типы наград в оригинале</h3><div class="table-wrap"><table class="ref"><thead><tr><th>RewardType</th><th>Reward</th><th>Amount</th></tr></thead><tbody><tr><td><code>"Cash"</code></td><td>число монет</td><td>—</td></tr><tr><td><code>"Tower"</code></td><td>имя юнита из Module_Towers</td><td>сколько штук</td></tr><tr><td><code>"Crate"</code></td><td>имя крейта</td><td>сколько штук</td></tr><tr><td><code>"CloverEventCash"</code></td><td>число (ивентная валюта)</td><td>—</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>В оригинальной функции есть две проблемы: неверный код вызывает ошибку на сервере (игрок видит «An error occurred»), а валюта <b>Gems</b> и ваши новые валюты не поддерживаются. Ниже — безопасная замена.</div></div></article><article class="glass-card card"><h3 class="card-title">Рекомендуемая замена функции UseCode</h3><ol class="step-list"><li>Откройте <span class="path">ServerScriptService → Codes</span>.</li><li>Оставьте всё до строки <code>local function UseCode</code> (там уже есть <code>GiveTower</code> и <code>GiveCrate</code>).</li><li>Удалите старую <code>UseCode</code> целиком (до строки <code>ReplicatedStorage.UseCode.OnServerInvoke = UseCode</code> — её оставьте) и вставьте код ниже.</li></ol><div class="code"><button class="copy-btn" type="button">Копировать</button>local validCodes = {
+	[&quot;RELEASE&quot;]   = { RewardType = &quot;Cash&quot;,  Reward = 500 },
+	[&quot;GEMS100&quot;]   = { RewardType = &quot;Gems&quot;,  Reward = 100 },
+	[&quot;FREEUNIT&quot;]  = { RewardType = &quot;Tower&quot;, Reward = &quot;Cameraguy&quot;, Amount = 1 },
+	[&quot;FREECRATE&quot;] = { RewardType = &quot;Crate&quot;, Reward = &quot;Exclusive Scientist Crate&quot;, Amount = 2 },
+}
+
+local function UseCode(player, codeName)
+	local profile = data:ReturnProfile(player)
+	local playerData = profile and profile[&quot;Data&quot;]
+	if not playerData then return false end
+
+	local code = validCodes[codeName]
+	if not code then return &quot;Invalid code&quot; end
+
+	playerData[&quot;UsedCodes&quot;] = playerData[&quot;UsedCodes&quot;] or {}
+	if playerData[&quot;UsedCodes&quot;][codeName] then return &quot;Already used&quot; end
+
+	local t = code.RewardType
+	if t == &quot;Tower&quot; then
+		GiveTower(player, code.Reward, code.Amount or 1)
+	elseif t == &quot;Crate&quot; then
+		GiveCrate(player, code.Reward, code.Amount or 1)
+	elseif type(playerData[t]) == &quot;number&quot; then       -- любая валюта из Data
+		playerData[t] += code.Reward
+		game:GetService(&quot;ReplicatedStorage&quot;).Game.Events.UpdateClientMoney:FireClient(player, t)
+	else
+		return &quot;Wrong reward type&quot;
+	end
+
+	playerData[&quot;UsedCodes&quot;][codeName] = true
+	game:GetService(&quot;ReplicatedStorage&quot;).Game.Events.CMDRClient:FireClient(player, &quot;UpdateInventory&quot;)
+	return true
+end</div><p class="step-text">Возвращённая <b>строка</b> интерфейс показывает как ошибку в поле ввода («Invalid code», «Already used»), <code>true</code> — «Code Redeemed!». Чтобы добавить код, достаточно новой строки в <code>validCodes</code>. Также можно использовать свою валюту: <code>RewardType = "Tokens"</code>.</p></article><div class="pager"><button class="prev" type="button" data-go="10">← Батлпасс</button><button class="next" type="button" data-go="12">Update Log →</button></div></section><section class="chapter" id="ch12" data-ch="12"><div class="ch-head"><div class="ch-kicker">Глава 12 из 15</div><h2 class="ch-title">Update Log</h2><p class="ch-lead">Окно обновлений открывается само один раз у каждого игрока, когда вы выпускаете новое обновление, и хранит историю прошлых.</p></div><article class="glass-card card"><h3 class="card-title"><small>Update Log</small>Где лежит</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Что</th><th>Где</th></tr></thead><tbody><tr><td>Список всех обновлений</td><td><span class="path">StarterGui → Main → UpdateLog → UpdateLogHandler → UPDATE_LOGS</span></td></tr><tr><td>Номер последнего обновления</td><td>локальная переменная <code>CurrectUpdate</code> в скрипте <b>UpdateLogHandler</b> (сейчас <code>13</code>)</td></tr><tr><td>«Метка» для автопоказа</td><td><span class="path">…UpdateLogHandler → CURRENT_UPDATE</span> — модуль возвращает строку</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Модуль <code>ServerScriptService → Modules → UpdateLog</code> — старый, интерфейс его не читает.</div></div></article><article class="glass-card card"><h3 class="card-title">Шаги: добавить обновление №14</h3><ol class="step-list"><li>В <span class="path">UPDATE_LOGS</span> добавьте запись в конец таблицы (перед закрывающей скобкой таблицы):</li></ol><div class="code"><button class="copy-btn" type="button">Копировать</button>[&quot;🔥 Update 14&quot;] = {
+	[&quot;UpdName&quot;]   = &quot;🔥 Update 14&quot;,
+	[&quot;DaysAgo&quot;]   = &quot;(01/09/2026)&quot;,
+	[&quot;UpdateNum&quot;] = 14,
+	[&quot;Date&quot;]      = &quot;(01/09/2026)&quot;,
+	[&quot;UpdateIMG&quot;] = &quot;rbxassetid://ВАШ_ID_КАРТИНКИ&quot;,
+	[&quot;Logs&quot;] = {
+		&quot;⭐ Новый юнит: Pizza Guy&quot;,
+		&quot;🎁 Код: RELEASE&quot;,
+		&quot;🔗 Подробности в сообществе!&quot;,
+	},
+},</div><ol class="step-list"><li>В скрипте <b>UpdateLogHandler</b> поменяйте <code>local CurrectUpdate = 13</code> на <code>14</code> — это обновление покажется в главном окне.</li><li>В модуле <b>CURRENT_UPDATE</b> замените строку на новую, например <code>return "Update 14"</code>. Игроки, у которых такой метки ещё нет в <code>Data.UpdatesViewed</code>, увидят окно автоматически.</li></ol><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>UpdName</td><td>заголовок (можно с эмодзи)</td></tr><tr><td>DaysAgo / Date</td><td>текст с датой</td></tr><tr><td>UpdateNum</td><td>порядковый номер, <b>уникальный</b> и больше предыдущего</td></tr><tr><td>UpdateIMG</td><td>баннер, <code>rbxassetid://…</code> (загрузите картинку в Creator Hub как Decal/Image)</td></tr><tr><td>Logs</td><td>список строк — пункты обновления</td></tr></tbody></table></div></article><div class="pager"><button class="prev" type="button" data-go="11">← Коды</button><button class="next" type="button" data-go="13">Мерчант →</button></div></section><section class="chapter" id="ch13" data-ch="13"><div class="ch-head"><div class="ch-kicker">Глава 13 из 15</div><h2 class="ch-title">Мерчант</h2><p class="ch-lead"><b>Travelling Merchant</b> — странствующий торговец в лобби. Каждый визит он предлагает <b>3 случайных юнита</b> за Cash. Какие юниты и за сколько — задаётся двумя конфигами.</p></div><article class="glass-card card"><h3 class="card-title"><small>Merchant</small>Конфиги мерчанта</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Что</th><th>Где</th></tr></thead><tbody><tr><td>Какие юниты могут появиться и как часто</td><td><span class="path">ServerStorage → Modules → Data → MerchantUnits</span></td></tr><tr><td>Цена на сервере (реальная)</td><td><span class="path">ServerStorage → Modules → Data → Prices</span></td></tr><tr><td>Цена на карточке (надпись)</td><td><span class="path">ReplicatedStorage → Modules → Data → Prices</span></td></tr></tbody></table></div><div class="code"><button class="copy-btn" type="button">Копировать</button>-- MerchantUnits: имя юнита = {1, N}  (чем меньше N, тем чаще)
+return {
+	[&quot;Cameraguy&quot;]        = {1, 5},
+	[&quot;Titan Cameraguy&quot;]  = {1, 200},
+	[&quot;Pizza Guy&quot;]        = {1, 60},   -- ← ваш юнит
+}
+
+-- Prices (обе копии!): имя юнита = цена в Cash
+return {
+	[&quot;Cameraguy&quot;]       = 50,
+	[&quot;Titan Cameraguy&quot;] = 37000,
+	[&quot;Pizza Guy&quot;]       = 8000,       -- ← обязательно добавьте
+}</div></article><article class="glass-card card"><h3 class="card-title"><small>Шаги</small>Шаги: добавить юнита в мерчант</h3><ol class="step-list"><li>Юнит должен существовать в <b>Module_Towers</b> (глава 14) — имя должно совпадать.</li><li>Добавьте его в <b>MerchantUnits</b> с весом <code>{1, N}</code>.</li><li>Добавьте цену в <b>обе</b> копии <b>Prices</b>. Если цены нет на сервере, покупка вернёт «Tower not Found!».</li></ol></article><article class="glass-card card"><h3 class="card-title">Время и лимиты</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Параметр</th><th>Где</th></tr></thead><tbody><tr><td>Сколько торговец стоит в лобби (сейчас 300 с)</td><td><span class="path">ServerStorage → Modules → Handlers → Merchant</span>, функция <code>Start</code>: <code>workspace.Sec.Value = 300</code> и <code>for i = 1, 300</code></td></tr><tr><td>Сколько его нет (сейчас 1800 с = 30 мин)</td><td>там же: <code>workspace.restore.Value = 1800</code> и <code>for i = 1, 1800</code></td></tr><tr><td>Сколько юнитов в предложении (сейчас 3)</td><td>там же, функция <code>ChooseUnits</code>: <code>for i = 1, 3</code></td></tr><tr><td>Лимит покупок на игрока за визит</td><td>там же, функция <code>Buy</code>: проверка <code>x &lt;= 5</code> (около 6 покупок)</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>В оригинале юнит <b>Glitch Cameraguy</b> есть в MerchantUnits и в клиентских ценах, но нет в серверных <b>Prices</b> — покупка его не пройдёт. Добавьте строку <code>["Glitch Cameraguy"] = 25000,</code> в серверный Prices.</div></div></article><div class="pager"><button class="prev" type="button" data-go="12">← Update Log</button><button class="next" type="button" data-go="14">Юниты: добавить в игру и в бой →</button></div></section><section class="chapter" id="ch14" data-ch="14"><div class="ch-head"><div class="ch-kicker">Глава 14 из 15</div><h2 class="ch-title">Юниты: добавить в игру и в бой</h2><p class="ch-lead">Чтобы новый юнит заработал, нужны <b>четыре вещи</b>: запись в Module_Towers (в обоих файлах), модель для боя, апгрейды (по желанию) и способ получить юнита. Имя юнита — это <b>ключ</b>, он должен совпадать везде.</p></div><article class="glass-card card"><h3 class="card-title"><small>Юниты</small>Шаг 1. Модель юнита для боя</h3><p class="step-text"><span class="tag">GAMEPLAY</span> Положите модель в <span class="path">ReplicatedStorage → Towers</span>, имя модели = ключ юнита (например <code>Pizza Guy</code>). Проще всего скопировать похожую модель (<b>Cameraguy</b>) и заменить внешность — тогда все нужные объекты уже на месте.</p><div class="table-wrap"><table class="ref"><thead><tr><th>Объект внутри модели</th><th>Зачем</th></tr></thead><tbody><tr><td><code>Humanoid</code>, <code>HumanoidRootPart</code> (PrimaryPart)</td><td>основа модели; без PrimaryPart юнит не поставить</td></tr><tr><td><code>Animations</code> (Configuration) → <code>Attack</code>, <code>Idle</code> (Animation)</td><td>анимации атаки и ожидания</td></tr><tr><td><code>Config</code> (Configuration)</td><td>параметры боя, см. таблицу ниже</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div><b>Анимации.</b> Roblox, как правило, проигрывает анимации только если они принадлежат создателю игры или группе. Если у юнитов не играют анимации — загрузите их заново под своим аккаунтом (Animation Editor → Publish) и вставьте свои ID в <code>Attack</code> и <code>Idle</code>.</div></div></article><article class="glass-card card"><h3 class="card-title">Config внутри модели</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Значение</th><th>Что значит</th></tr></thead><tbody><tr><td>Damage (IntValue)</td><td>урон за удар</td></tr><tr><td>Range (IntValue)</td><td>дальность атаки</td></tr><tr><td>Cooldown (NumberValue)</td><td>пауза между ударами, с (меньше — быстрее)</td></tr><tr><td>Price (IntValue)</td><td>золото в бою за постановку или улучшение. При продаже игрок получает половину</td></tr><tr><td>Level (IntValue)</td><td>уровень (показывается над юнитом)</td></tr><tr><td>TowerName (StringValue)</td><td>имя юнита, как в Module_Towers</td></tr><tr><td>Upgrade (ObjectValue)</td><td>ссылка на модель следующего уровня. У последнего уровня — пусто</td></tr><tr><td>Image (Decal)</td><td>иконка в интерфейсе боя</td></tr><tr><td>AOE</td><td>юнит бьёт по площади</td></tr><tr><td>Cash (NumberValue)</td><td>юнит-фермер: периодически даёт золото в бою</td></tr><tr><td>Health (NumberValue)</td><td>юнит лечит базу</td></tr><tr><td>FireDamage, BurnTime</td><td>поджог</td></tr><tr><td>PlacementLimit</td><td>максимум таких юнитов на игрока</td></tr><tr><td>NoRotate, Angle</td><td>не поворачиваться / угол обзора</td></tr><tr><td>Config2, Config3, Config4</td><td>дополнительные «пушки» юнита с отдельными Range</td></tr></tbody></table></div></article><article class="glass-card card"><h3 class="card-title">Шаг 2. Апгрейды</h3><p class="step-text"><span class="tag">GAMEPLAY</span> Модели уровней кладутся в <span class="path">ReplicatedStorage → Towers → Upgrades</span>. Принято называть <code>Pizza Guy2</code>, <code>Pizza Guy3</code> … (имя + номер уровня). В каждой — свой <code>Config</code> (<code>Level</code> = 2, 3…, новые <code>Damage</code>, <code>Range</code>, <code>Price</code>). Связь задаёт <code>Config.Upgrade</code>:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>Pizza Guy     (Config.Upgrade → Upgrades/Pizza Guy2)
+Pizza Guy2    (Config.Upgrade → Upgrades/Pizza Guy3)
+Pizza Guy3    (Config.Upgrade пусто — это последний уровень)</div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Не используйте цифры в самом имени юнита. Игра сравнивает имена, отбрасывая цифры (<code>Pizza Guy2</code> считается тем же юнитом, что <code>Pizza Guy</code>).</div></div></article><article class="glass-card card"><h3 class="card-title">Шаг 3. Module_Towers — в обоих файлах</h3><p class="step-text"><span class="tag">LOBBY</span> <span class="path">ReplicatedStorage → Module_Towers</span> и <span class="tag">GAMEPLAY</span> <span class="path">ReplicatedStorage → Module_Towers</span>. Добавьте <b>одинаковую</b> запись перед закрывающей <code>}</code> таблицы:</p><div class="code"><button class="copy-btn" type="button">Копировать</button>[&quot;Pizza Guy&quot;] = {
+	DisplayName = &quot;Pizza Guy&quot;,
+	name = &quot;Pizza Guy&quot;,
+	rarity = &quot;Rare&quot;,
+	itemtype = &quot;Tower&quot;,
+
+	Damage = 60,
+	Range = 10,
+	Cooldown = 0.8,
+
+	MaxDamage = 400,
+	MaxRange = 18,
+	MaxCooldown = 0.3,
+
+	DPS = 75,
+	MaxDPS = 1300,
+
+	Image = &quot;rbxassetid://ВАШ_ID_ИКОНКИ&quot;,
+	Price = 250,
+},</div><p class="step-text">В лобби модель юнита необязательна: интерфейс покажет иконку из <code>Image</code>. Если хотите объёмное превью — положите копию в <code>ReplicatedStorage → Towers</code> лобби.</p></article><article class="glass-card card"><h3 class="card-title">Шаг 4. Как игрок получает юнита</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Способ</th><th>Что сделать</th></tr></thead><tbody><tr><td>Призыв (Summon)</td><td>автоматически: если <code>rarity</code> — Basic, Uncommon, Rare, Epic, Legendary или Mythic и нет <code>Admin = true</code>, юнит попадает в пул призыва: для каждой редкости игра выбирает случайного юнита из подходящих</td></tr><tr><td>Только крейт / код / пак</td><td>поставьте <code>Admin = true</code> или редкость <code>Exclusive</code> — из призыва он выпадать не будет</td></tr><tr><td>Крейт</td><td>глава 7</td></tr><tr><td>Мерчант</td><td>глава 13</td></tr><tr><td>Код</td><td>глава 11</td></tr><tr><td>Ежедневная награда / награда за время</td><td>главы 9 и 8</td></tr><tr><td>Покупка за Robux</td><td>Developer Product с названием = имени юнита (глава 5)</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Для проверки проще всего выдать юнита себе кодом: <code>RewardType = "Tower"</code>, <code>Reward = "Pizza Guy"</code> (глава 11). Затем экипируйте его в слот в лобби и зайдите в бой — в бою можно поставить только юнитов из экипированных слотов.</div></div></article><div class="pager"><button class="prev" type="button" data-go="13">← Мерчант</button><button class="next" type="button" data-go="15">Справочник конфигов →</button></div></section><section class="chapter" id="ch15" data-ch="15"><div class="ch-head"><div class="ch-kicker">Глава 15 из 15</div><h2 class="ch-title">Справочник конфигов</h2><p class="ch-lead">Справочник: что означает каждое значение в основных конфигах. Здесь только то, что нужно настраивать.</p></div><article class="glass-card card"><h3 class="card-title"><small>Юниты</small>Module_Towers — поля юнита</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>ключ таблицы</td><td>главное имя юнита. Совпадает с именем модели в бою</td></tr><tr><td>DisplayName</td><td>название на карточке</td></tr><tr><td>name</td><td>подменяется ключом автоматически, менять не нужно</td></tr><tr><td>rarity</td><td>редкость: Basic, Uncommon, Rare, Epic, Legendary, Mythic, Exclusive, Exotic</td></tr><tr><td>itemtype</td><td>всегда <code>"Tower"</code></td></tr><tr><td>Damage, Range, Cooldown</td><td>стартовые параметры (показываются в интерфейсе)</td></tr><tr><td>MaxDamage, MaxRange, MaxCooldown</td><td>параметры на последнем уровне (для шкалы в интерфейсе)</td></tr><tr><td>DPS, MaxDPS</td><td>считаются сами: урон ÷ пауза</td></tr><tr><td>Image</td><td>иконка <code>rbxassetid://…</code></td></tr><tr><td>Price</td><td>цена для отображения; реальная цена боя — <code>Config.Price</code> модели</td></tr><tr><td>attacksound</td><td>ID звука атаки (необязательно)</td></tr><tr><td>Admin = true</td><td>не выпадает из призыва</td></tr><tr><td>Farm, Income, MaxIncome</td><td>юнит-фермер (доход в бою)</td></tr><tr><td>AOE, Spawner</td><td>урон по площади / юнит создаёт помощников</td></tr><tr><td>merchantPrice</td><td>устаревшее поле, цену мерчанта задаёт Prices</td></tr></tbody></table></div></article><article class="glass-card card"><h3 class="card-title">Шансы — формат {1, N}</h3><p class="step-text">Везде, где встречается <code>{1, N}</code> (крейты, мерчант, награды за время, паки, призыв), это <b>вес 1/N</b>. Игра складывает веса всех вариантов и выбирает пропорционально. Чем больше N, тем реже. Удача игрока вычитается из N, поэтому редкое становится ближе. Вариант с N, меньшим либо равным удаче, пропадает.</p></article><article class="glass-card card"><h3 class="card-title">Призыв и редкости (ЛОББИ)</h3><div class="table-wrap"><table class="ref"><thead><tr><th>Конфиг</th><th>Значение</th></tr></thead><tbody><tr><td><span class="path">ServerStorage → Rarities → Normal Rarities → Rarities</span></td><td>шансы выпадения редкости при призыве: Basic 1/3, Uncommon 1/4.3, Rare 1/5, Epic 1/16.7, Legendary 1/111, Mythic 1/1000</td></tr><tr><td><span class="path">ReplicatedStorage → Summon_Prices</span></td><td>цена призыва: <code>First</code>, <code>Second</code>, <code>Third</code> — за призыв при разном количестве (до 10, до 20, от 20)</td></tr><tr><td><span class="path">ReplicatedStorage → Rarities Prices</span></td><td>цена продажи юнита по редкости (Basic 3, Uncommon 8, Rare 15, Epic 30, Legendary 50, Mythic 100, Exclusive 100)</td></tr><tr><td><span class="path">ReplicatedStorage → Rarities_That_Cant_Be_Sold (never)</span></td><td>редкости, которые продавать нельзя (сейчас Exotic)</td></tr><tr><td><span class="path">ReplicatedStorage → RaritiesColors</span></td><td>градиенты цвета по названию редкости</td></tr></tbody></table></div><div class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16.5v.01" stroke-linecap="round"/></svg><div>Новую редкость придумывать не стоит: для неё нужны цвета, цены, порядок и шансы. Используйте существующие.</div></div></article><article class="glass-card card"><h3 class="card-title">Difficulties — сложности (GAMEPLAY)</h3><p class="step-text"><span class="tag">GAMEPLAY</span> <span class="path">ReplicatedStorage → Modules → Difficulties</span>. Ключи: Easy, Hard (в игре «Medium»), Insane (в игре «Hard»), Nightmare.</p><div class="table-wrap"><table class="ref"><thead><tr><th>Поле</th><th>Значение</th></tr></thead><tbody><tr><td>VisualName</td><td>название в интерфейсе</td></tr><tr><td>Waves</td><td>число волн в бою</td></tr><tr><td>Reward</td><td>Cash за победу (до множителей: пасс 2xCoins +1, зелье Coin +1)</td></tr><tr><td>WinsReward</td><td>сколько побед за победу</td></tr><tr><td>LoseMulti</td><td>награда за поражение = номер волны ÷ LoseMulti (меньше значение — больше награда)</td></tr><tr><td>Layout</td><td>порядок кнопок</td></tr><tr><td>BossImage</td><td>картинка босса</td></tr><tr><td>VoteBG, BackgroundColor, UIStrokeColor</td><td>цвета кнопки сложности</td></tr></tbody></table></div><div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg><div>Награды из <code>Module_GameModes</code> (<code>Drops</code>) — это то, что <b>показано</b> в окне наград. Реально выдаёт <code>ServerScriptService → DataHandler</code> по <code>Difficulties</code>. Если меняете награду — меняйте оба.</div></div></article><article class="glass-card card"><h3 class="card-title">Золото в бою и волны</h3><p class="step-text"><span class="tag">GAMEPLAY</span> <span class="path">ServerScriptService → Main → Round</span>:</p><div class="table-wrap"><table class="ref"><thead><tr><th>Что</th><th>Где</th></tr></thead><tbody><tr><td>Стартовое золото (Easy 300, остальные 200)</td><td>блок <code>goldReward</code> в начале раунда</td></tr><tr><td>Золото за каждую пройденную волну (100)</td><td><code>local reward = 100</code></td></tr><tr><td>Состав волн</td><td>функции <code>round.EasyMode</code>, <code>HardMode</code>, <code>InsaneMode</code>, <code>Nightmare</code></td></tr><tr><td>Враги и их здоровье</td><td><span class="path">ServerStorage → Mobs</span>, <span class="path">ReplicatedStorage → Modules → Health</span></td></tr></tbody></table></div></article><article class="glass-card card"><h3 class="card-title">Быстрый чек-лист «после запуска»</h3><ol class="step-list"><li>Глава 2: свои UserId админов и своя группа.</li><li>Глава 5: заменить ID геймпассов и Developer Products.</li><li>Глава 3: стартовая валюта, затем <code>DataVersion</code> для чистого теста.</li><li>Опубликовать <b>оба</b> файла и проверить телепорт лифт → бой → лобби.</li></ol></article><div class="pager"><button class="prev" type="button" data-go="14">← Юниты: добавить в игру и в бой</button><button class="ph" type="button">.</button></div></section></main></div>
+<div class="footer">Продавец: MisterGemerYT · Playerok</div>
+</div>
+<script>(function(){
+var ids={lobby:'',gp:''};
+var inputs={lobby:document.getElementById('in-lobby'),gp:document.getElementById('in-gp')};
+var fields={lobby:document.getElementById('f-lobby'),gp:document.getElementById('f-gp')};
+var ph={lobby:'ID_ЛОББИ',gp:'ID_КАРТ'};
+function valid(v){return /^\d{8,20}$/.test(v)}
+function render(){document.querySelectorAll('.bind').forEach(function(el){var k=el.getAttribute('data-bind');if(valid(ids[k])){el.textContent=ids[k];el.classList.remove('ph')}else{el.textContent=ph[k];el.classList.add('ph')}})}
+Object.keys(inputs).forEach(function(k){inputs[k].addEventListener('input',function(){var c=inputs[k].value.replace(/\D/g,'');if(c!==inputs[k].value)inputs[k].value=c;ids[k]=c;render()})});
+render();
+
+/* главы */
+var items=document.querySelectorAll('.nav-item'),chs=document.querySelectorAll('.chapter');
+function show(n,noscroll){
+  n=Math.max(1,Math.min(chs.length,n));
+  chs.forEach(function(c){c.classList.toggle('active',+c.getAttribute('data-ch')===n)});
+  items.forEach(function(i){i.classList.toggle('active',+i.getAttribute('data-ch')===n)});
+  try{history.replaceState(null,'','#ch'+n)}catch(e){location.hash='ch'+n}
+  var act=document.querySelector('.nav-item.active');
+  if(act&&act.scrollIntoView&&window.innerWidth<=900)act.scrollIntoView({block:'nearest',inline:'center'});
+  if(!noscroll){var top=document.querySelector('.layout').getBoundingClientRect().top+window.pageYOffset-16;window.scrollTo({top:Math.max(0,top),behavior:'smooth'})}
+}
+items.forEach(function(i){i.addEventListener('click',function(){show(+i.getAttribute('data-ch'))})});
+document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(+b.getAttribute('data-go'))})});
+var m=(location.hash||'').match(/ch(\d+)/);if(m)show(+m[1],true);
+
+/* копирование */
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}document.body.removeChild(ta)});
+}
+function needIds(box){
+  var need=box.getAttribute('data-needs');if(!need)return true;
+  var miss=need.split(',').filter(function(k){return !valid(ids[k])});
+  if(!miss.length)return true;
+  show(1,true);
+  var st=document.getElementById('f-gp');
+  setTimeout(function(){
+    var target=fields[miss[0]];
+    target.scrollIntoView({behavior:'smooth',block:'center'});
+    miss.forEach(function(k){var f=fields[k];f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');setTimeout(function(){f.classList.remove('shake')},600)});
+    setTimeout(function(){inputs[miss[0]].focus({preventScroll:true})},450);
+  },80);
+  return false;
+}
+function flash(btn,label,restore){var old=btn.innerHTML;btn.classList.add('done');btn.textContent=label;setTimeout(function(){btn.classList.remove('done');btn.innerHTML=old;render()},1200)}
+document.querySelectorAll('.copy-btn').forEach(function(btn){btn.addEventListener('click',function(){
+  var box=btn.parentNode;if(!needIds(box))return;
+  var cl=box.cloneNode(true);cl.querySelector('.copy-btn').remove();
+  copyText(cl.textContent.replace(/^\n+/,'').replace(/\s+$/,'')).then(function(){flash(btn,'Скопировано ✓')});
+})});
+document.querySelectorAll('.chip').forEach(function(chip){chip.addEventListener('click',function(){
+  var bk=chip.getAttribute('data-copy-bind'),v;
+  if(bk){var row=chip.closest('.replace');if(!needIds(row))return;v=ids[bk]}else{v=chip.getAttribute('data-copy')}
+  copyText(v).then(function(){flash(chip,'Скопировано ✓')});
+})});
+})();
+</script>
+</body></html>
